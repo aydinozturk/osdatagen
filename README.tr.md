@@ -1,154 +1,88 @@
-# osdatagen: bir yapay zekâ modeline üzerinde çalıştığı işletim sistemini öğretmek
+# osdatagen — hedefin kendi kodundan güvenlik ajanı SFT'si
 
-[![Dataset on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20dataset-osdatagen--corpus-yellow)](https://huggingface.co/datasets/aydinozturk/osdatagen-corpus)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![C99](https://img.shields.io/badge/C-99-informational)
-![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20RTOS%20(host%20mode)-lightgrey)
+[![Hugging Face veri seti](https://img.shields.io/badge/%F0%9F%A4%97%20veri%20seti-osdatagen--corpus-yellow)](https://huggingface.co/datasets/aydinozturk/osdatagen-corpus)
+[![Lisans: MIT](https://img.shields.io/badge/lisans-MIT-blue.svg)](LICENSE)
 
-[English](README.md) · Veri seti: [huggingface.co/datasets/aydinozturk/osdatagen-corpus](https://huggingface.co/datasets/aydinozturk/osdatagen-corpus)
+[English](README.md) · **Veri seti:** [huggingface.co/datasets/aydinozturk/osdatagen-corpus](https://huggingface.co/datasets/aydinozturk/osdatagen-corpus)
 
-Bağımlılığı olmayan, C99 ile yazılmış bir veri toplayıcı. Üzerinde çalıştığı işletim sisteminin
-kodunu, yapılandırmasını ve belgelerini bir yapay zekâ modeline öğretilecek eğitim verisine
-(JSONL) dönüştürür. Bir RTOS ya da başka bir işletim sistemi cihazda koşamıyorsa, aynı araç
-geliştirme bilgisayarında o sistemin kaynak ağacı üzerinde "host modu"nda çalışır.
+Bir hedefin kendi kodunu, **güvenlik denetçisi bir model** için denetimli ince-ayar (SFT)
+verisine çeviren boru hattı. Üretilen model; bir fonksiyonu, struct'ı veya enum'ı bir
+güvenlik gözüyle açıklar: güvenilmeyen girdi nereden giriyor, bellek nasıl yönetiliyor,
+hangi kilitleme/referans sayımı/nesne ömrü söz konusu. Siz bir **öğretmen modeli**
+verirsiniz; boru hattı hedefin kodunu çıkarır, öğretmene her parçayı **koda dayalı**
+açıklatır ve sohbet biçiminde SFT örnekleri yazar. Öğretmene koda bağlı kalması ve zafiyet
+uydurmaması söylenir; bu bir talimattır, garanti değildir. Eğitimden önce örnekleri inceleyin.
 
-## Mimari
+## İki çıkarım motoru
 
-```
-            +-------------------- taşınabilir çekirdek (her yerde aynı) --------------------+
- kaynak --> | cscan.c   C/C++ parçalayıcı: fonksiyon, prototip, struct/union/enum, typedef,   |
- ağacı      |           makro + hemen üstündeki yorum; #if koşullarını çalışan sistemin       |
-            |           yapılandırmasıyla değerlendirir (CONFIG_*, IS_ENABLED, ==, && ...)  |
- Kconfig -> | kconfig.c seçenek + yardım metni  x  çalışan çekirdeğin değeri (y/m/n)      |
- man -----> | man.c     sistemin kendi biçimleyicisiyle (mandoc / man) metne çevirir         |
-            | emit.c    raw / pretrain / chat / prompt biçimleri, tekrar ayıklama, sır filtresi|
-            +-------------------------------------------------------------------------------+
-                 ^ kimlik, varsayılan kökler, canlı yapılandırma, syscall tablosu, gizlilik
-            +----+---------------+------------------+-------------------+------------------+
-            | os_linux.c         | os_darwin.c      | os_windows.c      | os_posix.c       |
-            | uname, os-release, | uname, sysctl,   | RtlGetVersion,    | BSD, QNX, NuttX..|
-            | /lib/modules/..    | SDK başlıkları,  | Windows SDK/WDK   | (uname + elle    |
-            | /proc/config.gz,   | Kernel.framework,| başlıkları        |  verilen kökler) |
-            | asm-generic unistd | sys/syscall.h    |                   |                  |
-            +--------------------+------------------+-------------------+------------------+
-            host modu (--target): RTOS / yabancı ağaç, kimlik ve yapılandırma bayraklardan
-```
+**Kaynak — bugün çalışıyor.** `osdatagen`, bir C/C++ kaynak ağacını fonksiyon, struct,
+enum, makro ve prototiplere ayıran, bağımlılıksız bir C99 aracı; `#if`'leri hedefin
+**gerçek derleme yapılandırmasına** göre çözer (`CONFIG_*`, `IS_ENABLED()`, ...). İlk güvenlik
+hedefleri, bir NVIDIA Jetson Nano üstünde ve o cihazın çekirdek yapılandırmasıyla çıkarılan
+Linux `net/bluetooth` ve `net/` kodudur.
 
-Hangi arka ucun kullanılacağı derleme anında belirlenir (`__linux__`, `__APPLE__`, `_WIN32`,
-diğer POSIX sistemler). Bu yüzden aynı kaynak her sistemde derlenir ve o sistemi tanır.
+**İkili / REA — yol haritası.** Hedefin kaynağı yoksa — ör. **Windows ağ** tarafı, elde
+yalnızca derlenmiş `.sys`/`.dll` varken — aynı boru hattı ikiliyi
+[REA / rea.tools](https://github.com/morluto/rea) (Ghidra tabanlı) ile çözüp çıkan
+pseudocode'u aynı öğretmen aşamasına verecek. **Henüz yapılmadı.**
 
-## Derleme
+> **Açık kaynak tersine mühendislik istemez.** Linux `net/` için orijinal `.c` kaynaklarını
+> doğrudan okuduk — decompile çıktısından daha temiz ve eksiksiz. REA yalnızca *kapalı*
+> durumda, kaynak yokken ve elde sadece derlenmiş ikili varken gereklidir.
 
-```sh
-make                 # Linux / macOS / BSD
-make debug           # AddressSanitizer + UBSan
-make check           # derle, sonra sentetik test ağacını host modunda çalıştır
-# Windows (MSVC):    cl /O2 /Fe:osdatagen.exe src\*.c                       (henüz derlenip denenmedi)
-# Windows (MinGW):   x86_64-w64-mingw32-gcc -O2 -o osdatagen.exe src/*.c -lshell32   (henüz denenmedi)
-```
+## Boru hattı
 
-## Kullanım
+1. **Çıkar** — kaynak (`osdatagen`, bugün) veya ikili (REA, yol haritası) → `{symbol, kind,
+   code, path}` kayıtları; `#if`'ler gerçek yapılandırmaya göre çözülmüş.
+2. **İste** — kayıt başına, güvenlik denetçisi promptu.
+3. **Öğretmen** — OpenAI uyumlu öğretmen modeli her kaydı koda dayalı açıklar
+   (`tools/teacher_sft.py`).
+4. **Yaz** — ince-ayara hazır sohbet SFT JSONL'i `{system, user, assistant}`.
 
-```sh
-./osdatagen                          # çalıştığı sistemi anlatır -> osdata_out/
-./osdatagen -f chat -o veri          # yalnızca soru-cevap biçimi
-./osdatagen -s tam=/yol/linux-source # tam çekirdek kaynağını da ekle
-./osdatagen --no-eval                # #if değerlendirmesi kapalı (karşılaştırma için)
+## Yol haritası
 
-# RTOS (host modu): ağaç + derleme yapılandırması
-./osdatagen --target Zephyr --target-release 3.7 --target-arch cortex-m4 \
-            -s zephyr=~/zephyrproject/zephyr -c build/zephyr/.config -o zephyr_veri
-./osdatagen --target FreeRTOS --target-release 11.1 --target-arch cortex-m7 \
-            -s kernel=~/FreeRTOS-Kernel -c app/FreeRTOSConfig.h -o freertos_veri
-```
+- [ ] Kaynaksız hedefler için REA ikili motoru (Ghidra)
+- [ ] Tek dosya **Windows `.exe`**: bir alan seç (ör. "Windows network"), öğretmen modeli
+      ver, SFT al
+- [ ] CVE / `Fixes:` geçmişinden zafiyetli↔yamalı eğitim çiftleri
 
-`-c` seçeneği Kconfig `.config` dosyasını (`CONFIG_X=y`) ve `#define` biçimindeki başlıkları
-(`autoconf.h`, `FreeRTOSConfig.h`) tanır. Örneğin FreeRTOS'taki `#if ( configUSE_TIMERS == 1 )`
-blokları gerçek yapılandırmaya göre seçilir.
+## Veri seti
 
-## Çıktılar
+[huggingface.co/datasets/aydinozturk/osdatagen-corpus](https://huggingface.co/datasets/aydinozturk/osdatagen-corpus)
+**Durum: güvenlik SFT'si henüz yayında değil.** Sayfada hâlâ eski, genel işletim sistemi
+verisi var (Jetson Nano Linux ve FreeRTOS). Yerine şunlar gelecek:
 
-| dosya | içerik | kullanım |
+| küme | etiketlenecek fonksiyon, struct ve enum | durum |
 |---|---|---|
-| `raw.jsonl` | bütün alanlar: kaynak, tür, sembol, yol, satırlar, lisans, `#if` koşulu, yorum, kod | denetim, özel işleme hattı |
-| `pretrain.jsonl` | `{"text": ...}` | sürekli ön eğitim |
-| `chat.jsonl` | `{"messages":[system,user,assistant]}` | talimat ince ayarı |
-| `prompt.jsonl` | `{"id","prompt"}` | öğretmen modelle etiketleme turu |
-| `manifest.json` | sistem kimliği, kökler, sayımlar, atlananlar | izlenebilirlik |
+| `net/bluetooth` | 2.191 | öğretmen turu sürüyor |
+| `net/` (core, IPv4/IPv6, netfilter, bridge, sched, ...) | 30.399 | çıkarıldı, öğretmen turu başlamadı |
 
-`chat.jsonl` dosyasındaki cevaplar yalnızca sistemde bulunan metinden kurulur: kaynak yorumu,
-Kconfig yardımı, man sayfası ve syscall tablosu. Model hiçbir şey uydurmaz. Açıklaması olmayan
-kod için soru üretilmez. Bu kodlar `prompt.jsonl` dosyasına gider; sonra bir öğretmen modelle
-açıklatılıp aynı `id` ile birleştirilebilir.
+Kod, kernel.org'daki ana hat 4.9.253 kaynağıdır; `#if`'ler Jetson Nano'nun (L4T R32.6.1)
+yapılandırmasına göre çözülür. NVIDIA'nın yamalı ağacı değildir. Makefile'lar okunmadığı için
+`net/`, bu cihazda derlenmeyen protokolleri de içerir. Yanıtları model üretir, elle
+incelenmemiştir.
 
-Kayıt türleri:
-- **code:** fonksiyon, prototip, struct, union, enum, sınıf, typedef ve makro.
-- **kconfig:** seçenek, yardım metni ve çalışan çekirdekteki değeri.
-- **syscall:** numara, giriş noktası ve prototip.
-- **manpage:** man sayfası.
-- **osinfo:** sistem kimliği.
+## Öğretmen aşaması
 
-## Gizlilik ve güvenlik
+```sh
+export OPENAI_BASE_URL=https://uc-nokta/v1
+export OPENAI_API_KEY=...                 # yalnızca ortamdan okunur; çıktıya asla yazılmaz
+export TEACHER_MODEL=model-adi
+export DOMAIN="the Linux kernel networking stack (net/)"
+python3 tools/teacher_sft.py out_net/raw.jsonl net_security_sft.jsonl
+```
 
-- Yalnızca açıkça verilen kökleri ve şu kimlik dosyalarını okur:
-  - `/etc/os-release`
-  - `/etc/nv_tegra_release`
-  - `/etc/lsb-release`
-  - `/proc/device-tree/model`
-  - `/proc/config.gz`
-  - `/boot/config-<sürüm>`
-- Ev dizinleri, `/etc`, `/var`, `/proc`, `/sys`, `/dev` ve Windows'ta `C:\Users` kök olarak
-  reddedilir. Bunları açmak için `--allow-any-root` gerekir.
-- Bilgisayar adı (`nodename`) kaydedilmez.
-- Sembolik bağlar ve Windows'taki yeniden ayrıştırma noktaları (junction'lar) izlenmez.
-- Dış program yalnızca şunlar için ve kabuk kullanılmadan (`fork` + `execvp`) çalıştırılır:
-  `mandoc`, `man`, `zcat` ve macOS'ta `xcrun`.
-- Man sayfaları biçimleyiciye verilmeden önce taranır. Kökün dışını gösteren bir `.so` ya da
-  dosya okuyan veya komut çalıştıran bir istek (`.sy`, `.pso`, `.cf`, `.mso` vb.) içeren sayfa
-  atlanır. Biçimleyici man kökünde çalıştırılır. Bu, düz yazılmış istekler için bir ön taramadır,
-  bir kum havuzu (sandbox) değildir.
-- Kökün içindeki dosyalar `O_NOFOLLOW` ile ve yalnızca normal dosyaysa okunur. FIFO, aygıt ya da
-  sembolik bağ okunmaz. Kökün altındaki özel klasörlere de inilmez.
-- Kayıtlara `-c` dosyasının yalnızca adı yazılır. `manifest.json` içinde ev dizini `~` olarak
-  gösterilir.
-- Özel anahtar, AWS, GitHub ve Slack anahtarı izi taşıyan parçalar atılır.
-- Lisans alanı kayıt başına tutulur. Önce dosyadaki SPDX satırına ya da başlıktaki metne bakılır,
-  bulunamazsa ağaç düzeyindeki lisans kullanılır. Eğitimde kullanmadan önce lisansları kendiniz
-  değerlendirin.
+Çalışma **kaldığı yerden sürdürülebilir**: tekrar çalıştırınca yalnızca eksik kayıtlar
+etiketlenir. Token sınırına takılan yanıt daha büyük bütçeyle yeniden istenir, yarım haliyle
+yazılmaz. Seçilen kayıtların kodu, verdiğiniz uç noktaya gönderilir.
 
-## Doğrulama durumu (0.1.0)
+## osdatagen (kaynak motoru) ayrıntıları
 
-| arka uç | durum |
-|---|---|
-| Linux | Jetson Nano'da (L4T R32.6.1, gcc 7.5) derlendi ve çalıştırıldı. ASan, UBSan ve LSan temiz. İki çalıştırmanın çıktısı bayt bayt aynı. Bütün satırlar geçerli JSON. |
-| macOS | macOS 27'de (clang 21) çalıştırıldı. ASan ve UBSan temiz. |
-| host / RTOS | FreeRTOS-Kernel ağacı ve `FreeRTOSConfig.h` ile çalıştırıldı. |
-| POSIX (BSD, QNX ...) | Yalnızca sözdizimi denetimi yapıldı (`-fsyntax-only`), çalıştırılmadı. |
-| Windows | Derlenmedi ve çalıştırılmadı. Kod yalnızca okunarak gözden geçirildi. |
-
-`#if` değerlendirmesi Jetson'da `gcc -E` ile karşılaştırıldı (`tools/compare_cpp.py`). Ölçüm,
-iki yöntemin ayrıştığı 429 başlıktan alfabetik sırayla ilk 60 `include/linux` dosyasını kapsar:
-
-- Değerlendirmenin ürettiği 1314 sembolün 1308'i önişlemci çıktısında da var.
-- İlk dal politikasında bu oran 1514'te 1068.
-
-Bu ölçüm, seçilen dalın doğru olup olmadığını sınar. Taramanın hiç bulamadığı sembolleri
-saymaz.
-
-## Sınırlar
-
-- Ayrıştırma sözcükseldir, derleyici kullanılmaz. `#if` koşulları yapılandırma, ön tanımlar ve
-  aynı dosyadaki makrolarla değerlendirilir. **Başka başlıklarda tanımlanan makrolar bilinmez.**
-  Örnek: `NR_CPUS`, `CONFIG_NR_CPUS`'tan türetilir. Karar verilemeyen koşulda ilk dal alınır ve
-  kayıt `"pp":"assumed"` olarak işaretlenir.
-- Windows'ta işletim sisteminin kaynağı yoktur. Yalnızca SDK ve WDK başlıkları kullanılır.
-  Windows syscall numaraları belgelenmez ve her sürümde değişir, bu yüzden çıkarılmaz.
-- Çoğu RTOS'ta dosya sistemi ve süreç yoktur. Bu sistemler için host modu kullanılır. POSIX
-  katmanı olan sistemlerde (QNX, NuttX, VxWorks RTP) araç `os_posix.c` ile cihazda derlenebilir.
-- Jetson'daki `linux-headers` paketinde çekirdeğin `.c` dosyaları yoktur. Tam kaynak NVIDIA'nın
-  L4T kaynak paketindedir; indirildikten sonra `-s` ile eklenebilir.
+Derleme, kullanım, çıktı biçimleri, gizlilik/güvenlik önlemleri, doğrulama durumu ve
+sınırlamalar için İngilizce [README.md](README.md)'ye bakın. Araç bağımlılıksız C99'dur;
+`make` ile Linux/macOS/BSD üstünde derlenir, RTOS için host modunda (`--target`) çalışır.
 
 ## Lisans
 
-Aracın kodu [MIT lisansı](LICENSE) altındadır. Üretilen veri, alındığı yazılımın lisansını taşır;
-her kayıtta bir `license` alanı vardır.
+Araç kodu [MIT](LICENSE). Üretilen veri, çıkarıldığı yazılımın lisanslarını taşır; her kayıt
+bir `license` alanı içerir.

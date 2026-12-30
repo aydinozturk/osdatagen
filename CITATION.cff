@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use osdatagen or its dataset, please cite it as below."
-title: "osdatagen: turning the operating system a machine runs into LLM training data"
+title: "osdatagen: security-audit SFT data from a target's own code"
 type: software
 authors:
   - alias: aydinozturk
@@ -16,5 +16,7 @@ keywords:
   - freertos
   - llm training data
   - instruction tuning
+  - supervised fine-tuning
+  - security audit
   - kconfig
   - syscalls
