@@ -1,4 +1,9 @@
-# osdatagen
+# osdatagen: bir yapay zekâ modeline üzerinde çalıştığı işletim sistemini öğretmek
+
+[![Dataset on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20dataset-osdatagen--corpus-yellow)](https://huggingface.co/datasets/aydinozturk/osdatagen-corpus)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![C99](https://img.shields.io/badge/C-99-informational)
+![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20RTOS%20(host%20mode)-lightgrey)
 
 [English](README.md) · Veri seti: [huggingface.co/datasets/aydinozturk/osdatagen-corpus](https://huggingface.co/datasets/aydinozturk/osdatagen-corpus)
 
@@ -145,4 +150,5 @@ saymaz.
 
 ## Lisans
 
-Aracın kodu için henüz bir lisans seçilmedi.
+Aracın kodu [MIT lisansı](LICENSE) altındadır. Üretilen veri, alındığı yazılımın lisansını taşır;
+her kayıtta bir `license` alanı vardır.

@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use osdatagen or its dataset, please cite it as below."
+title: "osdatagen: turning the operating system a machine runs into LLM training data"
+type: software
+authors:
+  - alias: aydinozturk
+version: 0.1.0
+date-released: 2026-12-30
+license: MIT
+repository-code: "https://github.com/aydinozturk/osdatagen"
+url: "https://huggingface.co/datasets/aydinozturk/osdatagen-corpus"
+keywords:
+  - operating systems
+  - linux kernel
+  - rtos
+  - freertos
+  - llm training data
+  - instruction tuning
+  - kconfig
+  - syscalls

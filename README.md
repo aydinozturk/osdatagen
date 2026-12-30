@@ -1,6 +1,11 @@
-# osdatagen
+# osdatagen: teach an LLM the operating system it runs on
 
-[Türkçe](README.tr.md) · Dataset: [huggingface.co/datasets/aydinozturk/osdatagen-corpus](https://huggingface.co/datasets/aydinozturk/osdatagen-corpus)
+[![Dataset on Hugging Face](https://img.shields.io/badge/%F0%9F%A4%97%20dataset-osdatagen--corpus-yellow)](https://huggingface.co/datasets/aydinozturk/osdatagen-corpus)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![C99](https://img.shields.io/badge/C-99-informational)
+![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20RTOS%20(host%20mode)-lightgrey)
+
+[Türkçe](README.tr.md) · **Dataset:** [huggingface.co/datasets/aydinozturk/osdatagen-corpus](https://huggingface.co/datasets/aydinozturk/osdatagen-corpus) (75k records: Linux on an NVIDIA Jetson Nano, and FreeRTOS)
 
 A dependency-free data collector written in C99. It turns the code, configuration and
 documentation of **the operating system it runs on** into JSONL training data that teaches an AI
@@ -162,6 +167,11 @@ the author, not re-reviewed independently.
 - The Jetson's `linux-headers` package has no kernel `.c` files. The full source is in NVIDIA's L4T
   source package and can be added with `-s`.
 
+## Citation
+
+If you use osdatagen or the dataset, please cite it; GitHub's "Cite this repository" button uses [CITATION.cff](CITATION.cff).
+
 ## License
 
-No license has been chosen for the tool's code yet.
+The tool's code is under the [MIT License](LICENSE). The generated data keeps the licenses of the
+software it was extracted from; every record carries a `license` field.
