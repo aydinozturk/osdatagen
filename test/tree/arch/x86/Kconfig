@@ -1,0 +1,4 @@
+config X86_ONLY
+	bool "x86 only"
+	help
+	  should be skipped on arm64

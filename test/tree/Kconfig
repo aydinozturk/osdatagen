@@ -1,0 +1,15 @@
+config SAMPLE_SMP
+	bool "Sample SMP support"
+	depends on SMP
+	help
+	  Say Y here to enable the sample SMP path.
+
+	  Second paragraph.
+
+menuconfig SAMPLE_MOD
+	tristate "Sample module"
+	---help---
+	  Builds the sample module.
+
+config SAMPLE_OFF
+	bool "Disabled sample"

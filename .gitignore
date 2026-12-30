@@ -1,0 +1,9 @@
+/osdatagen
+/osdatagen.exe
+/osdatagen-debug
+/osdatagen-debug.dSYM/
+/osdata_out/
+/test/out/
+*.o
+.DS_Store
+._*
