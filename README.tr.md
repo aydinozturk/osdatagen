@@ -50,13 +50,13 @@ pseudocode'u aynı öğretmen aşamasına verecek. **Henüz yapılmadı.**
 ## Veri seti
 
 [huggingface.co/datasets/aydinozturk/osdatagen-corpus](https://huggingface.co/datasets/aydinozturk/osdatagen-corpus)
-**Yayında: gerçek `net/bluetooth` düzeltmelerinden üretilmiş 2.278 güvenlik incelemesi örneği**
+**Yayında: gerçek `net/bluetooth` düzeltmelerinden üretilmiş 2.246 güvenlik incelemesi örneği**
 (İngilizce); 618 düzeltme commit'i ve 292 CVE içerir.
 
 | etiket | örnek ne soruyor | eğitim | test |
 |---|---|---:|---:|
 | `vulnerable` | fonksiyonun düzeltmeden önceki hâlini incele | 695 | 93 |
-| `fixed` | aynı soru, düzeltmeden sonraki hâli | 599 | 90 |
+| `fixed` | aynı soru, düzeltmeden sonraki hâli | 571 | 86 |
 | `patch` | düzeltmeyi unified diff olarak yaz (yanıt, gerçek upstream değişikliğidir) | 705 | 96 |
 
 Test kümesi en yeni düzeltmelerden oluşur; eğitimle ortak fonksiyon adı, commit veya CVE yoktur.

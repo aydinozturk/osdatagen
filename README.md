@@ -64,13 +64,13 @@ yet.**
 ## Dataset
 
 [huggingface.co/datasets/aydinozturk/osdatagen-corpus](https://huggingface.co/datasets/aydinozturk/osdatagen-corpus)
-**Published: 2,278 security-review examples built from real `net/bluetooth` fixes**, covering 618
+**Published: 2,246 security-review examples built from real `net/bluetooth` fixes**, covering 618
 fix commits and 292 CVEs.
 
 | label | what the example asks | train | test |
 |---|---|---:|---:|
 | `vulnerable` | review the function as it was before the fix | 695 | 93 |
-| `fixed` | same question about the function after the fix | 599 | 90 |
+| `fixed` | same question about the function after the fix | 571 | 86 |
 | `patch` | write the fix as a unified diff (the answer is the real upstream change) | 705 | 96 |
 
 The test set holds the newest fixes; no function name, commit or CVE is shared with training.
