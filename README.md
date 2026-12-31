@@ -58,25 +58,39 @@ yet.**
 - [ ] REA binary backend (Ghidra) for source-less targets
 - [ ] One-shot **Windows `.exe`**: pick a domain (e.g. "Windows network"), hand it a
       teacher model, get SFT out
-- [ ] Vulnerable↔patched training pairs from CVE / `Fixes:` commit history
+- [x] Before/after training pairs from real fixes and CVE records (`net/bluetooth`, published)
+- [ ] The same for the rest of `net/`, with the scripts in this repository
 
 ## Dataset
 
 [huggingface.co/datasets/aydinozturk/osdatagen-corpus](https://huggingface.co/datasets/aydinozturk/osdatagen-corpus)
-**Status: the security SFT is not published yet.** The dataset page still holds the earlier,
-general operating-system corpus (Jetson Nano Linux and FreeRTOS). It will be replaced by:
+**Published: 2,278 security-review examples built from real `net/bluetooth` fixes**, covering 618
+fix commits and 292 CVEs.
 
-| set | functions, structs and enums to label | status |
-|---|---|---|
-| `net/bluetooth`: BR/EDR, L2CAP, RFCOMM, HIDP, SCO, ... | 2,191 | teacher pass running |
-| `net/`: core, IPv4/IPv6, netfilter, bridge, sched, ... | 30,399 | extracted, teacher pass not started |
+| label | what the example asks | train | test |
+|---|---|---:|---:|
+| `vulnerable` | review the function as it was before the fix | 695 | 93 |
+| `fixed` | same question about the function after the fix | 599 | 90 |
+| `patch` | write the fix as a unified diff (the answer is the real upstream change) | 705 | 96 |
 
-The code is the mainline kernel.org 4.9.253 source, with `#if` resolved against the
-configuration of a Jetson Nano (L4T R32.6.1). It is not NVIDIA's patched tree. Makefiles are
-not read, so `net/` also covers protocols that this device does not build.
+The test set holds the newest fixes; no function name, commit or CVE is shared with training.
 
-Each example is `{system, user, assistant}`, where the assistant turn is the teacher's
-explanation of one symbol. The answers are model-generated and not reviewed by hand.
+Know this before you use it:
+
+- `vulnerable` means "the code before a fix". Ordinary bugs and security bugs are **not separated**.
+- The reviews are written by a teacher model that saw the commit message and the diff. Only a
+  handful were compared with the upstream fix; expect some wrong answers.
+
+The dataset card describes the method, the checks and the limitations.
+
+| next | status |
+|---|---|
+| the same method for the rest of `net/` (core, IPv4/IPv6, netfilter, bridge, sched, ...) | planned |
+
+**Why fixes instead of "explain every function"?** The first attempt had a teacher explain the
+functions of `net/bluetooth` one by one, as the stage below does. Most answers called the code correct, including functions with known bugs, so
+that output was not published. Starting from a real fix gives the teacher something to be right about.
+The scripts that build the fix-based examples are not in this repository yet.
 
 ## Teacher stage (`tools/teacher_sft.py`)
 
@@ -94,6 +108,9 @@ export TEACHER_MODEL=your-model
 export DOMAIN="the Linux kernel networking stack (net/)"
 python3 tools/teacher_sft.py out_net/raw.jsonl net_security_sft.jsonl
 ```
+
+This stage explains code; it does not find vulnerabilities. Do not read "looks correct" in its
+output as a security verdict (see [Dataset](#dataset)).
 
 The run is **resumable**: re-running labels only the records that are still missing. An
 answer that hits the token limit is retried with a larger budget and is never written cut

@@ -44,23 +44,36 @@ pseudocode'u aynı öğretmen aşamasına verecek. **Henüz yapılmadı.**
 - [ ] Kaynaksız hedefler için REA ikili motoru (Ghidra)
 - [ ] Tek dosya **Windows `.exe`**: bir alan seç (ör. "Windows network"), öğretmen modeli
       ver, SFT al
-- [ ] CVE / `Fixes:` geçmişinden zafiyetli↔yamalı eğitim çiftleri
+- [x] Gerçek düzeltmelerden ve CVE kayıtlarından önce/sonra eğitim çiftleri (`net/bluetooth`, yayında)
+- [ ] Aynısı `net/`'in geri kalanı için, betikleri bu depoda olacak şekilde
 
 ## Veri seti
 
 [huggingface.co/datasets/aydinozturk/osdatagen-corpus](https://huggingface.co/datasets/aydinozturk/osdatagen-corpus)
-**Durum: güvenlik SFT'si henüz yayında değil.** Sayfada hâlâ eski, genel işletim sistemi
-verisi var (Jetson Nano Linux ve FreeRTOS). Yerine şunlar gelecek:
+**Yayında: gerçek `net/bluetooth` düzeltmelerinden üretilmiş 2.278 güvenlik incelemesi örneği**
+(İngilizce); 618 düzeltme commit'i ve 292 CVE içerir.
 
-| küme | etiketlenecek fonksiyon, struct ve enum | durum |
-|---|---|---|
-| `net/bluetooth` | 2.191 | öğretmen turu sürüyor |
-| `net/` (core, IPv4/IPv6, netfilter, bridge, sched, ...) | 30.399 | çıkarıldı, öğretmen turu başlamadı |
+| etiket | örnek ne soruyor | eğitim | test |
+|---|---|---:|---:|
+| `vulnerable` | fonksiyonun düzeltmeden önceki hâlini incele | 695 | 93 |
+| `fixed` | aynı soru, düzeltmeden sonraki hâli | 599 | 90 |
+| `patch` | düzeltmeyi unified diff olarak yaz (yanıt, gerçek upstream değişikliğidir) | 705 | 96 |
 
-Kod, kernel.org'daki ana hat 4.9.253 kaynağıdır; `#if`'ler Jetson Nano'nun (L4T R32.6.1)
-yapılandırmasına göre çözülür. NVIDIA'nın yamalı ağacı değildir. Makefile'lar okunmadığı için
-`net/`, bu cihazda derlenmeyen protokolleri de içerir. Yanıtları model üretir, elle
-incelenmemiştir.
+Test kümesi en yeni düzeltmelerden oluşur; eğitimle ortak fonksiyon adı, commit veya CVE yoktur.
+
+Kullanmadan önce bilin:
+
+- `vulnerable`, "düzeltmeden önceki kod" demektir. Sıradan hatalarla güvenlik açıkları **ayrılmamıştır**.
+- İncelemeleri, commit mesajını ve diff'i gören bir öğretmen model yazdı. Yalnızca birkaçı upstream
+  düzeltmesiyle karşılaştırıldı; bazı yanıtlar yanlış olabilir.
+
+Yöntem, kontroller ve sınırlar veri kartında anlatılıyor. Sırada aynı yöntemin `net/`'in geri
+kalanına uygulanması var (planlandı).
+
+**Neden "her fonksiyonu açıkla" yerine düzeltmeler?** İlk denemede öğretmen, aşağıdaki aşamadaki gibi,
+`net/bluetooth` fonksiyonlarını tek tek açıkladı. Yanıtların çoğu, bilinen hatası olan fonksiyonlar dahil, koda
+"doğru" dedi; bu yüzden o çıktı yayımlanmadı. Düzeltme tabanlı örnekleri üreten betikler henüz bu
+depoda değil.
 
 ## Öğretmen aşaması
 
@@ -71,6 +84,9 @@ export TEACHER_MODEL=model-adi
 export DOMAIN="the Linux kernel networking stack (net/)"
 python3 tools/teacher_sft.py out_net/raw.jsonl net_security_sft.jsonl
 ```
+
+Bu aşama kodu açıklar, zafiyet bulmaz; çıktısındaki "doğru görünüyor" ifadesini güvenlik kararı
+saymayın.
 
 Çalışma **kaldığı yerden sürdürülebilir**: tekrar çalıştırınca yalnızca eksik kayıtlar
 etiketlenir. Token sınırına takılan yanıt daha büyük bütçeyle yeniden istenir, yarım haliyle
